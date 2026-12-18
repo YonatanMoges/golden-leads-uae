@@ -1,3 +1,4 @@
+import {addDemo} from "@/hooks/useLeads";import {db} from "@/lib/supabase"
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -72,6 +73,7 @@ export function AddLeadModal({
             };
 
             try {
+              if(!db){addDemo(payload)}else{
               const response = await fetch(
                 import.meta.env.VITE_N8N_LEAD_INTAKE_URL,
                 {
@@ -91,6 +93,7 @@ export function AddLeadModal({
                 );
               }
 
+              }
               form.reset();
               await onLeadCreated();
               onClose();

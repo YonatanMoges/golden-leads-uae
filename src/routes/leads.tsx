@@ -4,7 +4,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { formatAED, pipelineStages, type Lead } from "@/lib/mock-data";
 import { useEffect, useMemo, useState } from "react";
 import { Search, Filter, Download, Plus, Mail, Phone } from "lucide-react";
-import { useLeads } from "@/hooks/useLeads";
+import { download,useLeads } from "@/hooks/useLeads";
 import { AddLeadModal } from "@/components/add-lead-modal";
 
 export const Route = createFileRoute("/leads")({
@@ -73,9 +73,6 @@ function LeadsPage() {
     return <div className="p-6 text-sm text-red-500">{error}</div>;
   }
 
-  console.log("leads:", leads);
-  console.log("filtered:", filtered);
-  console.log({ status, stage, agent, propertyType, source, budgetRange, query });
   return (
     <div>
       <PageHeader
@@ -83,7 +80,7 @@ function LeadsPage() {
         description={`${filtered.length} of ${leads.length} leads · filtered view`}
         actions={
           <>
-            <button className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground hover:bg-accent">
+            <button className="rounded-md border px-3 py-2 flex items-center gap-2" onClick={()=>download(filtered)}>
               <Download className="h-4 w-4" /> Export CSV
             </button>
             <button
