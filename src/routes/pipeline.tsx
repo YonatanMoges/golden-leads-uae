@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link,createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { formatAED, pipelineStages, type Lead, type PipelineStage } from "@/lib/mock-data";
@@ -38,7 +38,7 @@ function PipelinePage() {
     <div>
       <PageHeader
         title="Pipeline"
-        description={`${leads.length} active opportunities · ${formatAED(totalValue)} weighted value`}
+        description={`${leads.length} records · ${formatAED(totalValue)} combined budgets`}
       />
       <div className="w-full overflow-x-auto p-6">
         <div className="grid min-w-[1100px] grid-cols-5 gap-4">
@@ -67,7 +67,7 @@ function PipelinePage() {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-foreground">{l.name}</p>
+                          <p className="truncate text-sm font-medium text-foreground"><Link to="/lead-details/$leadId" params={{leadId:l.id}}>{l.name}</Link></p>
                           <p className="truncate text-xs text-muted-foreground">{l.interest}</p>
                         </div>
                         <StatusBadge status={l.status} />

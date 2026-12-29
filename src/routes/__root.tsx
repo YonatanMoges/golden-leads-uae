@@ -1,3 +1,4 @@
+import {Access} from "@/components/access"
 import { Toaster } from "@/components/ui/sonner";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -140,13 +141,13 @@ function RootComponent() {
                 </button>
                 <div className="hidden h-9 items-center gap-2 rounded-md border border-border bg-background px-2.5 sm:flex">
                   <div className="h-2 w-2 rounded-full bg-success" />
-                  <span className="text-xs font-medium text-foreground">AED Market · Live</span>
+                  <span className="text-xs font-medium text-foreground">AED · Dubai</span>
                 </div>
               </div>
             </header>
             <main className="flex-1">
               <>
-              <Outlet />
+              <Access><Outlet /></Access>
               <Toaster position="bottom-right" richColors />
             </>
             </main>

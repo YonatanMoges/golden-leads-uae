@@ -8,6 +8,13 @@ export type PipelineStage =
 export type PropertyType = "Apartment" | "Villa" | "Townhouse" | "Penthouse" | "Office";
 
 export interface Lead {
+  rowId?: string;
+  qualification?: string;
+  area?: string;
+  bedrooms?: number | string;
+  intent?: string;
+  timeline?: string;
+  completed?:string|null; deal?:number|null; commission?:number|null;
   id: string;
   name: string;
   email: string;

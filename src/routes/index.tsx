@@ -1,3 +1,4 @@
+import {deadline,dubaiLocal} from "@/lib/schedule";
 import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page-header";
@@ -15,7 +16,7 @@ import {
   type Lead,
 } from "@/lib/mock-data";
 
-import { useLeads } from "@/hooks/useLeads";
+import { download,useLeads } from "@/hooks/useLeads";
 
 import {
   Users,
@@ -130,20 +131,20 @@ function AiRecommendations({ leads }: { leads: Lead[] }) {
   
   const overdueFollowUps = leads.filter((lead) => {
     if (!lead.nextFollowUp) return false;
-    return new Date(lead.nextFollowUp) < new Date();
+    return deadline(lead.nextFollowUp) < Date.now();
   });
   
   const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowString = tomorrow.toISOString().slice(0, 10);
+  tomorrow.setTime(Date.now()+86400000);
+  const tomorrowString = dubaiLocal(tomorrow.toISOString()).slice(0, 10);
   
   const viewingsTomorrow = leads.filter(
     (lead) =>
       lead.stage === "Viewing Scheduled" &&
-      lead.nextFollowUp === tomorrowString
+      lead.nextFollowUp && dubaiLocal(lead.nextFollowUp).slice(0,10) === tomorrowString
   );
   
-  const atRiskValue = hotNotContacted.reduce(
+  const atRiskValue = overdueFollowUps.reduce(
     (sum, lead) => sum + lead.budget,
     0
   );
@@ -205,7 +206,7 @@ function AiRecommendations({ leads }: { leads: Lead[] }) {
       icon: AlertCircle,
       iconBg: "bg-destructive/10",
       iconColor: "text-destructive",
-      message: `${formatAED(atRiskValue)} pipeline value may be at risk due to delayed follow-up.`,
+      message: `${formatAED(atRiskValue)} in buyer budgets has overdue follow-ups.`,
       priority: atRiskValue > 0 ? "High" : "Low",
       priorityBg: atRiskValue > 0 ? "bg-hot/10" : "bg-success/10",
       priorityColor: atRiskValue > 0 ? "text-hot" : "text-success",
@@ -217,7 +218,7 @@ function AiRecommendations({ leads }: { leads: Lead[] }) {
   return (
     <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
       <div>
-        <h2 className="text-base font-semibold text-foreground">AI Recommendations</h2>
+        <h2 className="text-base font-semibold text-foreground">Follow-up priorities</h2>
         <p className="text-xs text-muted-foreground">Intelligent next steps based on your pipeline</p>
       </div>
       <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -262,7 +263,7 @@ function LeadSourcesChart({ leads }: { leads: Lead[] }) {
           Lead Sources
         </h2>
         <p className="text-xs text-muted-foreground">
-          Live lead distribution by source
+           lead distribution by source
         </p>
       </div>
 
@@ -378,7 +379,7 @@ function RecentActivityPanel({ leads }: { leads: Lead[] }) {
 
       return result;
     })
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .filter(a=>a.date).sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 6);
 
   return (
@@ -388,7 +389,7 @@ function RecentActivityPanel({ leads }: { leads: Lead[] }) {
           Recent Activity
         </h2>
         <p className="text-xs text-muted-foreground">
-          Generated from live CRM data
+          Generated from CRM data
         </p>
       </div>
 
@@ -415,7 +416,7 @@ function RecentActivityPanel({ leads }: { leads: Lead[] }) {
                   </p>
 
                   <span className="text-xs text-muted-foreground">
-                    {new Date(a.date).toLocaleDateString("en-GB", {
+                    {new Date(a.date).toLocaleDateString("en-GB", {timeZone:"Asia/Dubai",
                       day: "2-digit",
                       month: "short",
                     })}
@@ -527,7 +528,7 @@ function AgentPerformancePanel({ leads }: { leads: Lead[] }) {
         <div>
           <h2 className="text-base font-semibold text-foreground">Agent Performance</h2>
           <p className="text-xs text-muted-foreground">
-            Leads, viewings, and closed deals from live CRM data
+            Leads, viewings, and closed deals from CRM data
           </p>
         </div>
       </div>
@@ -632,7 +633,7 @@ function LeadSourcePerformance({ leads }: { leads: Lead[] }) {
             Lead Source Performance
           </h2>
           <p className="text-xs text-muted-foreground">
-            Live performance by lead source
+             performance by lead source
           </p>
         </div>
       </div>
@@ -715,10 +716,10 @@ function Dashboard() {
     <div>
       <PageHeader
         title="Dashboard"
-        description={`Live CRM • ${total} active leads • ${formatAED(pipelineValue)} pipeline`}
+        description={` CRM • ${total} leads • ${formatAED(pipelineValue)} open budgets`}
         actions={
           <>
-            <button className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground hover:bg-accent">
+            <button className="rounded-md border px-3 py-2 flex items-center gap-2" onClick={()=>download(leads)}>
               <Download className="h-4 w-4" /> Export
             </button>
             <button
@@ -733,19 +734,19 @@ function Dashboard() {
 
       <div className="space-y-6 p-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard label="Total Leads" value={String(total)} delta="+12.4%" icon={Users} tone="primary" />
-          <KpiCard label="Hot Leads" value={String(hot)} delta="+8.1%" icon={Flame} tone="hot" />
+          <KpiCard label="Total Leads" value={String(total)} delta="All sources" icon={Users} tone="primary" />
+          <KpiCard label="Hot Leads" value={String(hot)} delta="High priority" icon={Flame} tone="hot" />
           <KpiCard
             label="Appointments Scheduled"
             value={String(appointments)}
-            delta="+3 this week"
+            delta="Viewing stage"
             icon={CalendarCheck2}
             tone="gold"
           />
           <KpiCard
             label="Deals Closed"
             value={String(closed)}
-            delta={formatAED(closedRevenue)}
+            delta={formatAED(closedRevenue)+" commission"}
             icon={Trophy}
             tone="success"
           />
@@ -762,7 +763,7 @@ function Dashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-base font-semibold text-foreground">Lead inflow</h2>
-                <p className="text-xs text-muted-foreground">Live CRM data · grouped by month</p>
+                <p className="text-xs text-muted-foreground"> CRM data · grouped by month</p>
               </div>
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
@@ -816,7 +817,7 @@ function Dashboard() {
                   </div>
                   <div className="text-right">
                     <p className="text-xs font-medium text-foreground">
-                      {new Date(l.nextFollowUp!).toLocaleDateString("en-GB", {
+                      {new Date(l.nextFollowUp!).toLocaleDateString("en-GB", {timeZone:"Asia/Dubai",
                         day: "2-digit",
                         month: "short",
                       })}
