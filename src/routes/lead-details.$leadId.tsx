@@ -20,6 +20,7 @@ function Details() {
   );
 }
 function Editor({ initial }: { initial: Lead }) {
+  const [baseline, remember] = useState(initial);
   const [l, set] = useState(initial),
     [busy, wait] = useState(false);
   return (
@@ -28,7 +29,8 @@ function Editor({ initial }: { initial: Lead }) {
         e.preventDefault();
         wait(true);
         try {
-          await save(l);
+          await save(l, baseline);
+          remember(l);
           toast.success("Lead saved");
         } catch {
           toast.error("Save failed. Check permissions and retry.");
@@ -40,6 +42,12 @@ function Editor({ initial }: { initial: Lead }) {
       <h1 className="my-6 text-2xl font-semibold">
         {l.name} · {l.status}
       </h1>
+      {l.rowId && (
+        <p className="mb-4 text-sm">
+          Qualification · {l.qualification || "Pending"} · {l.intent || "Intent pending"} ·{" "}
+          {l.area || l.interest} · {l.bedrooms ?? "—"} bedrooms · {l.timeline || "Timeline pending"}
+        </p>
+      )}
       <fieldset
         disabled={busy}
         className="grid gap-5 rounded-xl border bg-card p-6 sm:grid-cols-2 [&_input]:w-full [&_input]:rounded-md [&_input]:border [&_input]:p-2"
@@ -53,6 +61,7 @@ function Editor({ initial }: { initial: Lead }) {
               {k}
               {money ? " (AED)" : ""}
               <input
+                readOnly={!!l.rowId && k === "phone"}
                 required={["name", "phone", "budget"].includes(k)}
                 type={money ? "number" : k === "email" ? "email" : "text"}
                 min="0"

@@ -56,11 +56,14 @@ function Tasks() {
                     onClick={async () => {
                       set(true);
                       try {
-                        await save({
-                          ...l,
-                          nextFollowUp: undefined,
-                          completed: new Date().toISOString(),
-                        });
+                        await save(
+                          {
+                            ...l,
+                            nextFollowUp: undefined,
+                            completed: new Date().toISOString(),
+                          },
+                          l,
+                        );
                         await refetch();
                       } catch {
                         toast.error("Could not complete task");

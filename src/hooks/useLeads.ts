@@ -41,30 +41,37 @@ export function addDemo(p: any) {
     ]),
   );
 }
-export async function save(l: Lead) {
+export async function save(l: Lead, previous: Lead) {
   if (!db) {
     const rows = read();
     if (!rows.some((r) => r.id === l.id)) throw Error();
     localStorage.setItem(key, JSON.stringify(rows.map((r) => (r.id === l.id ? l : r))));
     return;
   }
+  if (!l.rowId) throw Error("Missing row ID");
+  const fields = (l: Lead) => ({
+    name: l.name,
+    email: l.email,
+    phone: l.phone,
+    property_interest: l.interest,
+    budget: l.budget,
+    assigned_agent: l.agent,
+    pipeline_stage: l.stage,
+    notes: l.notes,
+    next_follow_up_at: l.nextFollowUp || null,
+    follow_up_completed_at: l.completed || null,
+    deal_value: l.deal,
+    commission: l.commission,
+  });
+  const before = fields(previous);
+  const patch = Object.fromEntries(
+    Object.entries(fields(l)).filter(([k, v]) => before[k as keyof typeof before] !== v),
+  );
+  if (!Object.keys(patch).length) return;
   const { error } = await db
     .from("leads")
-    .update({
-      name: l.name,
-      email: l.email,
-      phone: l.phone,
-      property_interest: l.interest,
-      budget: l.budget,
-      assigned_agent: l.agent,
-      pipeline_stage: l.stage,
-      notes: l.notes,
-      next_follow_up_at: l.nextFollowUp || null,
-      follow_up_completed_at: l.completed || null,
-      deal_value: l.deal,
-      commission: l.commission,
-    })
-    .eq("lead_id", l.id)
+    .update(patch)
+    .eq("id", l.rowId)
     .select("lead_id")
     .single();
   if (error) throw error;
@@ -85,13 +92,19 @@ export function useLeads() {
       const { data, error } = await db
         .from("leads")
         .select(
-          "lead_id,name,email,phone,budget,property_interest,property_type,temperature,pipeline_stage,assigned_agent,source,created_at,last_contacted_at,next_follow_up_at,notes,follow_up_completed_at,deal_value,commission",
+          "id,qualification_status,preferred_area,bedrooms,buy_or_rent,timeline,lead_id,name,email,phone,budget,property_interest,property_type,temperature,pipeline_stage,assigned_agent,source,created_at,last_contacted_at,next_follow_up_at,notes,follow_up_completed_at,deal_value,commission",
         )
         .order("created_at", { ascending: false });
       if (error) throw error;
       set(
         data.map((r) => ({
-          id: String(r.lead_id),
+          id: String(r.lead_id ?? r.id),
+          rowId: r.id,
+          qualification: r.qualification_status,
+          area: r.preferred_area,
+          bedrooms: r.bedrooms,
+          intent: r.buy_or_rent,
+          timeline: r.timeline,
           name: r.name || "",
           email: r.email || "",
           phone: String(r.phone ?? ""),
