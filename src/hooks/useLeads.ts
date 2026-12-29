@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { leads as examples, type Lead } from "@/lib/mock-data";
+import { scheduleFields, scheduleValue } from "@/lib/schedule";
 import { db } from "@/lib/supabase";
 const key = "golden-demo-v2";
 function read(): Lead[] {
@@ -58,7 +59,7 @@ export async function save(l: Lead, previous: Lead) {
     assigned_agent: l.agent,
     pipeline_stage: l.stage,
     notes: l.notes,
-    next_follow_up_at: l.nextFollowUp || null,
+    ...scheduleFields(l.nextFollowUp),
     follow_up_completed_at: l.completed || null,
     deal_value: l.deal,
     commission: l.commission,
@@ -92,7 +93,7 @@ export function useLeads() {
       const { data, error } = await db
         .from("leads")
         .select(
-          "id,qualification_status,preferred_area,bedrooms,buy_or_rent,timeline,lead_id,name,email,phone,budget,property_interest,property_type,temperature,pipeline_stage,assigned_agent,source,created_at,last_contacted_at,next_follow_up_at,notes,follow_up_completed_at,deal_value,commission",
+          "id,qualification_status,preferred_area,bedrooms,buy_or_rent,timeline,lead_id,name,email,phone,budget,property_interest,property_type,temperature,pipeline_stage,assigned_agent,source,created_at,last_contacted_at,next_follow_up_at,follow_up_time,notes,follow_up_completed_at,deal_value,commission",
         )
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -116,9 +117,9 @@ export function useLeads() {
           stage: r.pipeline_stage || "New Lead",
           agent: r.assigned_agent || "Unassigned",
           source: r.source || "Unknown",
-          createdAt: r.created_at,
+          createdAt: r.created_at || "",
           lastContact: r.last_contacted_at || "",
-          nextFollowUp: r.next_follow_up_at,
+          nextFollowUp: scheduleValue(r.next_follow_up_at, r.follow_up_time),
           notes: r.notes,
           completed: r.follow_up_completed_at,
           deal: r.deal_value == null ? null : Number(r.deal_value),

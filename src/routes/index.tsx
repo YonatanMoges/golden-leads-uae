@@ -1,3 +1,4 @@
+import {deadline,dubaiLocal} from "@/lib/schedule";
 import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page-header";
@@ -130,17 +131,17 @@ function AiRecommendations({ leads }: { leads: Lead[] }) {
   
   const overdueFollowUps = leads.filter((lead) => {
     if (!lead.nextFollowUp) return false;
-    return new Date(lead.nextFollowUp) < new Date();
+    return deadline(lead.nextFollowUp) < Date.now();
   });
   
   const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowString = tomorrow.toISOString().slice(0, 10);
+  tomorrow.setTime(Date.now()+86400000);
+  const tomorrowString = dubaiLocal(tomorrow.toISOString()).slice(0, 10);
   
   const viewingsTomorrow = leads.filter(
     (lead) =>
       lead.stage === "Viewing Scheduled" &&
-      lead.nextFollowUp?.slice(0,10) === tomorrowString
+      lead.nextFollowUp && dubaiLocal(lead.nextFollowUp).slice(0,10) === tomorrowString
   );
   
   const atRiskValue = overdueFollowUps.reduce(
@@ -378,7 +379,7 @@ function RecentActivityPanel({ leads }: { leads: Lead[] }) {
 
       return result;
     })
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .filter(a=>a.date).sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 6);
 
   return (
@@ -415,7 +416,7 @@ function RecentActivityPanel({ leads }: { leads: Lead[] }) {
                   </p>
 
                   <span className="text-xs text-muted-foreground">
-                    {new Date(a.date).toLocaleDateString("en-GB", {
+                    {new Date(a.date).toLocaleDateString("en-GB", {timeZone:"Asia/Dubai",
                       day: "2-digit",
                       month: "short",
                     })}
@@ -816,7 +817,7 @@ function Dashboard() {
                   </div>
                   <div className="text-right">
                     <p className="text-xs font-medium text-foreground">
-                      {new Date(l.nextFollowUp!).toLocaleDateString("en-GB", {
+                      {new Date(l.nextFollowUp!).toLocaleDateString("en-GB", {timeZone:"Asia/Dubai",
                         day: "2-digit",
                         month: "short",
                       })}

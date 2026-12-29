@@ -120,6 +120,7 @@ export function getMonthlyLeadInflow(leads: Lead[]) {
     const monthMap = new Map<string, { month: string; leads: number; deals: number }>();
   
     [...leads].reverse().forEach((lead) => {
+      if (!lead.createdAt) return;
       const date = new Date(lead.createdAt);
       const month = date.toLocaleString("en-US", { month:"short",year:"numeric",timeZone:"Asia/Dubai" });
   

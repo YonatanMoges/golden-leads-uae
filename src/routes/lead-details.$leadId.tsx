@@ -1,3 +1,4 @@
+import { dubaiLocal, scheduleValue } from "@/lib/schedule";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -96,18 +97,31 @@ function Editor({ initial }: { initial: Lead }) {
         <label>
           Next follow-up · Dubai
           <input
-            type="datetime-local"
-            value={
-              l.nextFollowUp
-                ? new Date(Date.parse(l.nextFollowUp) + 14400000).toISOString().slice(0, 16)
-                : ""
-            }
+            type="date"
+            value={l.nextFollowUp ? dubaiLocal(l.nextFollowUp).slice(0, 10) : ""}
             onChange={(e) =>
               set({
                 ...l,
-                nextFollowUp: e.target.value
-                  ? new Date(e.target.value + "+04:00").toISOString()
-                  : undefined,
+                nextFollowUp: scheduleValue(
+                  e.target.value,
+                  l.nextFollowUp ? dubaiLocal(l.nextFollowUp).slice(11) : null,
+                ),
+                completed: null,
+              })
+            }
+          />
+          <input
+            aria-label="Optional Dubai time"
+            type="time"
+            disabled={!l.nextFollowUp}
+            value={l.nextFollowUp ? dubaiLocal(l.nextFollowUp).slice(11) : ""}
+            onChange={(e) =>
+              set({
+                ...l,
+                nextFollowUp: scheduleValue(
+                  dubaiLocal(l.nextFollowUp!).slice(0, 10),
+                  e.target.value,
+                ),
                 completed: null,
               })
             }

@@ -1,3 +1,4 @@
+import { deadline } from "@/lib/schedule";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useLeads, save } from "@/hooks/useLeads";
 import { useState } from "react";
@@ -9,8 +10,7 @@ function Tasks() {
   const rows = leads
     .filter((l) => l.nextFollowUp || l.completed)
     .sort(
-      (a, b) =>
-        Date.parse(a.nextFollowUp || a.completed!) - Date.parse(b.nextFollowUp || b.completed!),
+      (a, b) => deadline(a.nextFollowUp || a.completed!) - deadline(b.nextFollowUp || b.completed!),
     );
   return (
     <section className="mx-auto max-w-5xl p-6">
@@ -25,7 +25,7 @@ function Tasks() {
         const tasks = rows.filter(
           (l) =>
             (l.nextFollowUp
-              ? Date.parse(l.nextFollowUp) < Date.now()
+              ? deadline(l.nextFollowUp) < Date.now()
                 ? "Overdue"
                 : "Upcoming"
               : "Completed") === group,
@@ -40,9 +40,11 @@ function Tasks() {
                 <div className="grow">
                   <strong>{l.name}</strong> · {l.agent}
                   <p className="text-sm text-muted-foreground">
-                    {new Date(l.nextFollowUp || l.completed!).toLocaleString("en-GB", {
-                      timeZone: "Asia/Dubai",
-                    })}{" "}
+                    {l.nextFollowUp?.length === 10
+                      ? l.nextFollowUp + " · Any time"
+                      : new Date(l.nextFollowUp || l.completed!).toLocaleString("en-GB", {
+                          timeZone: "Asia/Dubai",
+                        })}{" "}
                     Dubai
                   </p>
                 </div>
